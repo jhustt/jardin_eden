@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Éden : Les Jardiniers de la Création</title>
+    <style>
+        body { font-family: sans-serif; background: #1a252f; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; color: white; }
+        .game-wrapper { background: #2c3e50; border: 4px solid #27ae60; border-radius: 12px; padding: 20px; width: 100%; max-width: 500px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .hud { display: flex; justify-content: space-between; background: rgba(0,0,0,0.3); padding: 12px; border-radius: 6px; margin-bottom: 15px; font-weight: bold; }
+        #garden-field { width: 100%; height: 150px; background: #2ebd75; border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 40px; transition: background 0.5s; box-sizing: border-box; }
+        .btn { background: #27ae60; color: white; border: none; padding: 12px 24px; font-size: 16px; font-weight: bold; border-radius: 6px; cursor: pointer; text-transform: uppercase; width: 100%; margin-top: 15px; }
+        .btn:hover { background: #2ecc71; }
+        .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 10; }
+        .overlay.active { display: flex; }
+        .quiz-card { background: white; color: #333; padding: 25px; border-radius: 8px; width: 85%; max-width: 400px; text-align: center; }
+        .choice-btn { display: block; width: 100%; background: #34495e; color: white; padding: 12px; margin: 10px 0; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; text-align: left; }
+        .choice-btn:hover { background: #2c3e50; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        input { width: 90%; padding: 12px; margin: 10px 0; border: 2px solid #ccc; border-radius: 6px; font-size: 15px; }
+        .diploma { border: 10px double #d4af37; padding: 30px; background: #fffdf5; color: #333; font-family: serif; }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+
+    <!-- ÉCRAN 1 : ACCUEIL -->
+    <div id="scr-welcome" class="screen active">
+        <h1>🌱 Éden : Les Jardiniers</h1>
+        <p>Plantez des arbres sacrés et redonnez vie aux 3 grands jardins historiques en répondant aux énigmes bibliques.</p>
+        <br>
+        <button class="btn" onclick="changerEcran('game')">Commencer la Création</button>
+    </div>
+
+    <!-- ÉCRAN 2 : ZONE DE JEU -->
+    <div id="scr-game" class="screen">
+        <div class="hud">
+            <span>🌍 <span id="lbl-monde">Le Jardin d'Éden</span></span>
+            <span>💧 Énergie : <span id="lbl-energy" style="color:#3498db;">100%</span></span>
+            <span>⭐ Arbres : <span id="lbl-score" style="color:#2ecc71;">0/6</span></span>
+        </div>
+
+        <div id="garden-field">
+            <span id="garden-content">🌾 🏞️ 🌾</span>
+        </div>
+
+        <button id="btn-plant" class="btn" onclick="tenterPlantage()">🌱 Planter une graine</button>
+    </div>
+
+    <!-- ÉCRAN 3 : CONNEXION FINALE -->
+    <div id="scr-fin" class="screen">
+        <h2>🎉 Œuvre Accomplie ! 🎉</h2>
+        <p>Les déserts ont fleuri ! Salomon et Moïse contemplent vos magnifiques oasis.</p>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+        <h3>Enregistrez votre nom pour recevoir le diplôme</h3>
+        <form onsubmit="afficherDiplome(event)">
+            <input type="email" required placeholder="Votre Email">
+            <input type="password" required placeholder="Votre Mot de passe">
+            <input type="text" id="input-nom" required placeholder="Votre Nom complet">
+            <button type="submit" class="btn" style="background:#27ae60;">Générer mon Diplôme</button>
+        </form>
+    </div>
+
+    <!-- ÉCRAN 4 : LE DIPLÔME -->
+    <div id="scr-diploma" class="screen">
+        <div class="diploma">
+            <h1 style="color:#d4af37; margin-top:0;">DIPLÔME DE MAÎTRE DE LA CRÉATION</h1>
+            <p>Certificat honorifique décerné à :</p>
+            <h2 id="txt-nom" style="color:#2c3e50; text-decoration: underline; font-style: italic;">-</h2>
+            <p>Pour avoir restauré le Jardin d'Éden, l'Oasis de Jéricho et les serres de Salomon grâce à sa sagesse et ses connaissances des Écritures.</p>
+        </div>
+        <br>
+        <button class="btn" onclick="window.print()" style="background:#2980b9;">🖨️ Imprimer mon diplôme</button>
+    </div>
+
+</div>
+
+<!-- POP-UP QUIZ TECHNIQUE INTERNE -->
+<div id="quiz-overlay" class="overlay">
+    <div class="quiz-card">
+        <h3 id="quiz-title" style="color:#27ae60; margin-top:0;">Énigme de Croissance</h3>
+        <p id="quiz-q">Question ?</p>
+        <div id="quiz-options"></div>
+        <div id="quiz-feedback" style="font-weight:bold; margin-top:15px; min-height:20px;"></div>
+    </div>
+</div>
+
+<script>
+    const niveaux = [
+        {
+            nom: "Le Jardin d'Éden",
+            bg: "#2ebd75",
+            emojiArbre: "🌳",
+            questions: [
+                { q: "Quel fleuve arrosait le jardin d'Éden avant de se diviser ?", o: ["A) Le Jourdain", "B) Le Tigre et l'Euphrate"], a: 1 },
+                { q: "Quelle feuille Adam et Ève ont-ils utilisée pour se couvrir ?", o: ["A) Une feuille de figuier", "B) Une feuille de palmier"], a: 0 }
+            ]
+        },
+        {
+            nom: "L'Oasis de Jéricho",
+            bg: "#d4a373",
+            emojiArbre: "🌴",
+            questions: [
+                { q: "Quel homme de petite taille est monté sur un sycomore pour voir Jésus à Jéricho ?", o: ["A) Zachée", "B) Nicodème"], a: 0 },
+                { q: "Dans l'Ancien Testament, Jéricho est célèbre pour être la ville des...", o: ["A) Oliviers", "B) Palmiers"], a: 1 }
+            ]
+        },
+        {
+            nom: "Les Jardins de Salomon",
+            bg: "#a98467",
+            emojiArbre: "🌲",
+            questions: [
+                { q: "Quel arbre majestueux Salomon a-t-il utilisé pour bâtir le Temple ?", o: ["A) Le cèdre du Liban", "B) Le chêne de Mamré"], a: 0 },
+                { q: "Salomon possédait une immense sagesse lui permettant de parler de quel domaine ?", o: ["A) La botanique et les plantes", "B) La taille des diamants"], a: 0 }
+            ]
+        }
+    ];
+
+    let currentWorldIdx = 0, currentQuestionIdx = 0, totalArbres = 0, energie = 100, arbresMondeActuel = "";
+
+    function changerEcran(id) {
+        document.getElementById('scr-welcome').classList.remove('active');
+        document.getElementById('scr-game').classList.remove('active');
+        document.getElementById('scr-fin').classList.remove('active');
+        document.getElementById('scr-diploma').classList.remove('active');
+        document.getElementById('scr-' + id).classList.add('active');
+        if(id === 'game') { actualiserJardinVisuel(); }
+    }
+
+    function actualiserJardinVisuel() {
+        let monde = niveaux[currentWorldIdx];
+        document.getElementById('lbl-monde').innerText = monde.nom;
+        document.getElementById('garden-field').style.backgroundColor = monde.bg;
+        document.getElementById('lbl-score').innerText = totalArbres + " / 6";
+        document.getElementById('lbl-energy').innerText = energie + "%";
+        document.getElementById('garden-content').innerText = arbresMondeActuel === "" ? "🌾 🏞️ 🌾" : arbresMondeActuel;
+    }
+
+    function tenterPlantage() {
+        if(energie <= 0) { alert("Plus d'énergie !"); return; }
+        let quiz = niveaux[currentWorldIdx].questions[currentQuestionIdx];
+
+        document.getElementById('quiz-q').innerText = quiz.q;
+        document.getElementById('quiz-feedback').innerText = "";
+        
+        let container = document.getElementById('quiz-options');
+        container.innerHTML = "";
+        
+        quiz.o.forEach((opt, idx) => {
+            let b = document.createElement('button');
+            b.className = "choice-btn";
+            b.innerText = opt;
+            b.onclick = () => verifierCulture(idx, quiz.a);
+            container.appendChild(b);
+        });
+        document.getElementById('quiz-overlay').classList.add('active');
+    }
+
+    function verifierCulture(choixIdx, correctIdx) {
+        document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+        let feedback = document.getElementById('quiz-feedback');
+        let monde = niveaux[currentWorldIdx];
+
+        if(choixIdx === correctIdx) {
+            feedback.innerHTML = "<span style='color:green;'>🟢 Sagesse ! L'arbre grandit !</span>";
+            totalArbres++;
+            arbresMondeActuel += monde.emojiArbre + " ";
+        } else {
+            feedback.innerHTML = "<span style='color:red;'>🔴 Faux ! Mauvais choix.</span>";
+            energie -= 20;
+        }
+
+        setTimeout(() => {
+            document.getElementById('quiz-overlay').classList.remove('active');
+            currentQuestionIdx++;
+
+            if(currentQuestionIdx >= monde.questions.length) {
+                currentWorldIdx++;
+                currentQuestionIdx = 0;
+                arbresMondeActuel = "";
+                
+                if (currentWorldIdx >= niveaux.length) {
+                    changerEcran('fin');
+                    return;
+                } else {
+                    alert("Félicitations ! En route pour le jardin suivant !");
+                }
+            }
+            actualiserJardinVisuel();
+        }, 2000);
+    }
+
+    function afficherDiplome(e) {
+        e.preventDefault();
+        document.getElementById('txt-nom').innerText = document.getElementById('input-nom').value;
+        changerEcran('diploma');
+    }
+</script>
+</body>
+</html>
